@@ -1,69 +1,21 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-
-// Layouts
-import DashboardLayout from './layouts/DashboardLayout'
-import HeaderLayout    from './layouts/HeaderLayout'
-
-import ComponentRef from './ComponentRef'
-import HomePage      from './pages/HomePage'
-import DashboardHome   from './pages/DashboardHome'
-import StudentsPage    from './pages/StudentsPage'
-import CoursesPage     from './pages/CoursesPage'
-import TeachersPage    from './pages/TeachersPage'
-import DepartmentsPage from './pages/DepartmentsPage'
-import EnrollmentsPage from './pages/EnrollmentsPage'
-import LocationsPage   from './pages/LocationsPage'
-
-
-// ─────────────────────────────────────────────────────────────────
-// ROUTES
-//
-// /                → LayoutPicker  (choose a layout)
-//
-// /home            → HeaderLayout  (public topbar layout)
-//   /home          → HomePage      (courses from backend)
-//
-// /dashboard       → DashboardLayout  (sidebar + topbar)
-//   index          → DashboardHome
-//   students       → StudentsPage
-//   courses        → CoursesPage
-//   teachers       → TeachersPage
-//   departments    → DepartmentsPage
-//   enrollments    → EnrollmentsPage
-//   locations      → LocationsPage
-//
-// /components      → ComponentRef  (UI reference sheet)
-// ─────────────────────────────────────────────────────────────────
+import Layout from './layouts/Layout'
+import StudentsPage from './pages/StudentsPage'
+import RegistrationsPage from './pages/RegistrationsPage'
+import AcademicUnitsPage from './pages/AcademicUnitsPage'
+import RefPage from './pages/RefPage'
 
 export default function App() {
   return (
     <Routes>
-
-      {/* Component reference — main entry point */}
-      <Route path="/" element={<ComponentRef />} />
-
-      {/* Header layout — public */}
-      <Route path="/home" element={<HeaderLayout />}>
-        <Route index element={<HomePage />} />
+      <Route path="/" element={<Layout/>}>
+        <Route index element={<Navigate to="/students" replace/>}/>
+        <Route path="students"       element={<StudentsPage/>}/>
+        <Route path="registrations"  element={<RegistrationsPage/>}/>
+        <Route path="academic-units" element={<AcademicUnitsPage/>}/>
+        <Route path="reference"      element={<RefPage/>}/>
       </Route>
-
-      {/* Dashboard layout — admin */}
-      <Route path="/dashboard" element={<DashboardLayout />}>
-        <Route index                  element={<DashboardHome />} />
-        <Route path="students"        element={<StudentsPage />} />
-        <Route path="courses"         element={<CoursesPage />} />
-        <Route path="teachers"        element={<TeachersPage />} />
-        <Route path="departments"     element={<DepartmentsPage />} />
-        <Route path="enrollments"     element={<EnrollmentsPage />} />
-        <Route path="locations"       element={<LocationsPage />} />
-      </Route>
-
-      {/* Component reference */}
-      <Route path="/components" element={<ComponentRef />} />
-
-      {/* Fallback */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-
+      <Route path="*" element={<Navigate to="/students" replace/>}/>
     </Routes>
   )
 }

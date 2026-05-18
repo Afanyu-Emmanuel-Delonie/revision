@@ -1,178 +1,102 @@
 import { useState, useEffect } from 'react'
-import Table from '../components/ui/Table'
-import Badge from '../components/ui/Badge'
-import Button from '../components/ui/Button'
-import Modal from '../components/ui/Modal'
-import Alert from '../components/ui/Alert'
-import Input from '../components/ui/Input'
-import Dropdown from '../components/ui/Dropdown'
-import { Form, FormGroup, FormActions } from '../components/ui/Form'
-import { Avatar } from '../components/ui/Avatar'
-import PageHeader from '../components/ui/PageHeader'
 import { FiPlus, FiEdit2, FiTrash2 } from 'react-icons/fi'
-import {
-  getAllStudents,
-  createStudent,
-  updateStudent,
-  deleteStudent,
-} from '../api/studentApi'
+import { getStudents, createStudent, updateStudent, deleteStudent } from '../api/studentApi'
+import { Table } from '../components/Table'
+import { Modal } from '../components/Modal'
+import { Form, FormGroup, FormActions } from '../components/Form'
+import { Input } from '../components/Fields'
+import { BtnPrimary, BtnGhost, BtnDanger, BtnIcon } from '../components/Button'
+import { Badge } from '../components/Status'
+import { Alert } from '../components/Status'
 
-const statusOptions = [
-  { value: 'ACTIVE',    label: 'Active'    },
-  { value: 'SUSPENDED', label: 'Suspended' },
-  { value: 'GRADUATED', label: 'Graduated' },
-]
-
-const statusVariant = { ACTIVE: 'success', SUSPENDED: 'warning', GRADUATED: 'primary' }
-
-const empty = { firstName: '', lastName: '', email: '', dateOfBirth: '', status: '' }
-
-const columns = [
-  {
-    key: 'name',
-    label: 'Student',
-    sortable: true,
-    render: (row) => (
-      <div className="flex items-center gap-3">
-        <Avatar name={`${row.firstName} ${row.lastName}`} size="sm" />
-        <div>
-          <p className="font-medium text-[var(--text-heading)]">{row.firstName} {row.lastName}</p>
-          <p className="text-xs text-[var(--text-muted)]">{row.email}</p>
-        </div>
-      </div>
-    ),
-  },
-  {
-    key: 'status',
-    label: 'Status',
-    sortable: true,
-    render: (row) => <Badge variant={statusVariant[row.status]} dot>{row.status}</Badge>,
-  },
-  { key: 'dateOfBirth', label: 'Date of Birth', sortable: true },
-]
+const empty = { firstName: '', lastName: '', email: '', dateOfBirth: '' }
 
 export default function StudentsPage() {
-  const [students, setStudents] = useState([])
-  const [loading,  setLoading]  = useState(true)
-  const [error,    setError]    = useState(null)
-  const [success,  setSuccess]  = useState(null)
-
-  // modal state
+  const [students,   setStudents]   = useState([])
+  const [loading,    setLoading]    = useState(true)
+  const [error,      setError]      = useState(null)
   const [modalOpen,  setModalOpen]  = useState(false)
-  const [editTarget, setEditTarget] = useState(null)  // null = create, object = edit
+  const [editTarget, setEditTarget] = useState(null)
   const [form,       setForm]       = useState(empty)
   const [saving,     setSaving]     = useState(false)
 
-  // ── FETCH ALL ──────────────────────────────────────────────────
-  function fetchStudents() {
+  function fetch() {
     setLoading(true)
-    getAllStudents()
+    getStudents()
       .then(res => setStudents(res.data))
       .catch(err => setError(err.message))
       .finally(() => setLoading(false))
   }
+  useEffect(() => { fetch() }, [])
 
-  useEffect(() => { fetchStudents() }, [])
+  function openCreate() { setEditTarget(null); setForm(empty); setModalOpen(true) }
+  function openEdit(row) { setEditTarget(row); setForm({ firstName: row.firstName, lastName: row.lastName, email: row.email, dateOfBirth: row.dateOfBirth ?? '' }); setModalOpen(true) }
+  function handleChange(e) { setForm(f => ({ ...f, [e.target.name]: e.target.value })) }
 
-  // ── OPEN MODAL ─────────────────────────────────────────────────
-  function openCreate() {
-    setEditTarget(null)
-    setForm(empty)
-    setModalOpen(true)
-  }
-
-  function openEdit(student) {
-    setEditTarget(student)
-    setForm({
-      firstName:   student.firstName,
-      lastName:    student.lastName,
-      email:       student.email,
-      dateOfBirth: student.dateOfBirth ?? '',
-      status:      student.status,
-    })
-    setModalOpen(true)
-  }
-
-  // ── SAVE (create or update) ────────────────────────────────────
   function handleSave() {
     setSaving(true)
-    const call = editTarget
-      ? updateStudent(editTarget.id, form)   // PUT
-      : createStudent(form)                  // POST
-
-    call
-      .then(() => {
-        setSuccess(editTarget ? 'Student updated.' : 'Student created.')
-        setModalOpen(false)
-        fetchStudents()
-      })
-      .catch(err => setError(err.message))
-      .finally(() => setSaving(false))
+    const call = editTarget ? updateStudent(editTarget.id, form) : createStudent(form)
+    call.then(() => { setModalOpen(false); fetch() })
+        .catch(err => setError(err.message))
+        .finally(() => setSaving(false))
   }
 
-  // ── DELETE ─────────────────────────────────────────────────────
-  function handleDelete(student) {
-    if (!window.confirm(`Delete ${student.firstName}?`)) return
-    deleteStudent(student.id)
-      .then(() => { setSuccess('Student deleted.'); fetchStudents() })
-      .catch(err => setError(err.message))
+  function handleDelete(row) {
+    if (!window.confirm(`Delete ${row.firstName} ${row.lastName}?`)) return
+    deleteStudent(row.id).then(() => fetch()).catch(err => setError(err.message))
   }
 
-  function handleChange(e) {
-    setForm(f => ({ ...f, [e.target.name]: e.target.value }))
-  }
+  const columns = [
+    { key: 'firstName', label: 'First Name', sortable: true },
+    { key: 'lastName',  label: 'Last Name',  sortable: true },
+    { key: 'email',     label: 'Email' },
+    { key: 'dateOfBirth', label: 'Date of Birth' },
+  ]
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Students"
-        subtitle="Manage all enrolled students."
-        breadcrumbs={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'Students' }]}
-        actions={<Button onClick={openCreate}><FiPlus /> Add Student</Button>}
-      />
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-[#000]">Students</h1>
+          <p className="text-sm text-[#444] mt-0.5">Manage all students</p>
+        </div>
+        <BtnPrimary onClick={openCreate}><FiPlus size={14}/> Add Student</BtnPrimary>
+      </div>
 
-      {error   && <Alert variant="danger"  dismissible title="Error">{error}</Alert>}
-      {success && <Alert variant="success" dismissible>{success}</Alert>}
+      {error && <Alert variant="danger" title="Error" dismissible>{error}</Alert>}
 
       <Table
         columns={columns}
         data={students}
         loading={loading}
         searchable
-        emptyMessage="No students found."
-        actions={(row) => (
-          <div className="flex items-center justify-end gap-2">
-            <Button iconOnly variant="ghost" size="sm" onClick={() => openEdit(row)}><FiEdit2 /></Button>
-            <Button iconOnly variant="ghost" size="sm" onClick={() => handleDelete(row)}><FiTrash2 /></Button>
+        actions={row => (
+          <div className="flex justify-end gap-2">
+            <BtnIcon variant="ghost" size="sm" onClick={() => openEdit(row)}><FiEdit2 size={14}/></BtnIcon>
+            <BtnIcon variant="danger" size="sm" onClick={() => handleDelete(row)}><FiTrash2 size={14}/></BtnIcon>
           </div>
         )}
       />
 
-      {/* Create / Edit Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editTarget ? 'Edit Student' : 'Add Student'}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button loading={saving} onClick={handleSave}>
-              {editTarget ? 'Save Changes' : 'Create Student'}
-            </Button>
+            <BtnGhost onClick={() => setModalOpen(false)}>Cancel</BtnGhost>
+            <BtnPrimary loading={saving} onClick={handleSave}>Save</BtnPrimary>
           </>
         }
       >
-        <Form onSubmit={e => { e.preventDefault(); handleSave() }}>
+        <div className="flex flex-col gap-4">
           <FormGroup cols={2}>
-            <Input label="First Name" name="firstName" value={form.firstName} onChange={handleChange} placeholder="e.g. Jean" />
-            <Input label="Last Name"  name="lastName"  value={form.lastName}  onChange={handleChange} placeholder="e.g. Mutabazi" />
+            <Input label="First Name" name="firstName" value={form.firstName} onChange={handleChange} placeholder="Jean"/>
+            <Input label="Last Name"  name="lastName"  value={form.lastName}  onChange={handleChange} placeholder="Mutabazi"/>
           </FormGroup>
-          <Input label="Email" name="email" type="email" value={form.email} onChange={handleChange} placeholder="student@school.rw" fullWidth />
-          <FormGroup cols={2}>
-            <Input label="Date of Birth" name="dateOfBirth" type="date" value={form.dateOfBirth} onChange={handleChange} />
-            <Dropdown label="Status" name="status" options={statusOptions} value={form.status} onChange={handleChange} />
-          </FormGroup>
-        </Form>
+          <Input label="Email"        name="email"       type="email" value={form.email}       onChange={handleChange} placeholder="jean@school.rw" fullWidth/>
+          <Input label="Date of Birth" name="dateOfBirth" type="date" value={form.dateOfBirth} onChange={handleChange} fullWidth/>
+        </div>
       </Modal>
     </div>
   )

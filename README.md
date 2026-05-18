@@ -12,9 +12,13 @@ This project is a copy-paste reference for exams and projects.
 # 1. Create the database
 createdb revision_db
 
-# 2. Update credentials in application.properties if needed
-# spring.datasource.username=postgres
-# spring.datasource.password=postgres
+# 2. Set credentials if your local Postgres user/password differs
+# PowerShell:
+#   $env:DB_USERNAME="postgres"
+#   $env:DB_PASSWORD="your-password"
+# Bash:
+#   export DB_USERNAME=postgres
+#   export DB_PASSWORD=your-password
 
 # 3. Run — database seeds automatically on first start
 cd backend
